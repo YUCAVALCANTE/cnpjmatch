@@ -1,8 +1,8 @@
 name: Publicar
 
-# Dispara quando uma Release � publicada no GitHub. Publica primeiro no TestPyPI e,
-# depois da aprova��o do mantenedor no ambiente "pypi", no PyPI. Usa Trusted Publishing
-# (OIDC): n�o h� token nem senha guardados no reposit�rio.
+# Dispara quando uma Release é publicada no GitHub. Publica primeiro no TestPyPI e,
+# depois da aprovação do mantenedor no ambiente "pypi", no PyPI. Usa Trusted Publishing
+# (OIDC): não há token nem senha guardados no repositório.
 
 on:
   release:
@@ -19,13 +19,13 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Conferir vers�o x tag
+      - name: Conferir versão x tag
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           versao=$(python -c "import runpy;print(runpy.run_path('src/cnpjmatch/_version.py')['__version__'])")
           test "v$versao" = "$RELEASE_TAG" || {
-            echo "::error::pyproject tem $versao, a tag � $RELEASE_TAG"; exit 1; }
+            echo "::error::pyproject tem $versao, a tag é $RELEASE_TAG"; exit 1; }
       - run: |
           pip install build twine
           python -m build
@@ -59,7 +59,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Instalar a distribui��o publicada e validar o quickstart
+      - name: Instalar a distribuição publicada e validar o quickstart
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |

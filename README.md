@@ -6,7 +6,7 @@ Part of the [Open Data Engineering Toolkit](https://github.com/YUCAVALCANTE/open
 [![CI](https://github.com/YUCAVALCANTE/cnpjmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/YUCAVALCANTE/cnpjmatch/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/cnpjmatch)](https://pypi.org/project/cnpjmatch/)
 
-## Install / Instala��o
+## Install / Instalação
 
 Python 3.11+. Install following publication:
 
@@ -21,8 +21,8 @@ To work from source: `pip install -e ".[dev]"`.
 ```python
 from cnpjmatch import Record, match
 
-left = [Record("A", None, "Caf� Azul Ltda", "3550308")]
-right = [Record("B", None, "Caf� Azul", "3550308")]
+left = [Record("A", None, "Café Azul Ltda", "3550308")]
+right = [Record("B", None, "Café Azul", "3550308")]
 report = match(left, right)
 assert report["results"][0]["status"] == "review"
 print(report["results"][0]["candidates"])
@@ -55,11 +55,11 @@ Results contain source-local IDs, key states (valid/invalid/missing), candidate 
 
 The CLI writes JSON to stdout or exclusively creates a new report; it refuses to overwrite existing paths. Exit 0 denotes successful computation (including review/unmatched); 2 denotes malformed input or I/O failure. The CLI records source filenames, size and SHA-256 and checks for changes while loading. It does not upload or modify inputs. Reports may contain sensitive source IDs and should be handled with care. All matching occurs locally: no telemetry or external registry requests.
 
-## Portugu�s
+## Português
 
-CNPJMatch vincula cadastros de estabelecimentos por CNPJ textual ou por candidatos aproximados de raz�o social/nome fantasia. Casos incertos, duplicados e contradit�rios s�o direcionados para revis�o humana. A chave v�lida por d�gito verificador n�o prova exist�ncia cadastral. O score textual n�o representa probabilidade. Prefira c�digo IBGE textual do munic�pio; nomes iguais de munic�pios podem existir em UFs diferentes. A ferramenta n�o for�a correspond�ncia 1:1 e n�o altera os arquivos de entrada.
+CNPJMatch vincula cadastros de estabelecimentos por CNPJ textual ou por candidatos aproximados de razão social/nome fantasia. Casos incertos, duplicados e contraditórios são direcionados para revisão humana. A chave válida por dígito verificador não prova existência cadastral. O score textual não representa probabilidade. Prefira código IBGE textual do município; nomes iguais de municípios podem existir em UFs diferentes. A ferramenta não força correspondência 1:1 e não altera os arquivos de entrada.
 
-Documenta��o de decis�es: [docs/decisions.md](docs/decisions.md). Dados de teste e benchmark s�o sint�ticos e n�o constituem avalia��o de acur�cia em cadastros reais.
+Documentação de decisões: [docs/decisions.md](docs/decisions.md). Dados de teste e benchmark são sintéticos e não constituem avaliação de acurácia em cadastros reais.
 
 ## Development
 

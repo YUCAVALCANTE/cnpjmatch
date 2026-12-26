@@ -23,8 +23,8 @@ def test_cnpj(value, expected):
 def test_unique_valid_key_and_fuzzy_queue():
     left = [
         Record("a", "04.252.011/0001-10", "Loja A", "3550308"),
-        Record("b", None, "Caf� Azul Ltda", "3550308"),
-        Record("c", None, "Caf� Azul", "3304557"),
+        Record("b", None, "Café Azul Ltda", "3550308"),
+        Record("c", None, "Café Azul", "3304557"),
     ]
     right = [
         Record("x", "04252011000110", "Loja A", "3550308"),
@@ -65,7 +65,7 @@ def test_left_duplicates():
 
 
 def test_conflicting_identifiers():
-    left = [Record("a", "04252011000110", "Caf� Azul", "3550308")]
+    left = [Record("a", "04252011000110", "Café Azul", "3550308")]
     right = [Record("b", "12ABC34501DE35", "Cafe Azul", "3550308")]
     result = match(left, right)["results"][0]
     assert result["status"] == "review"

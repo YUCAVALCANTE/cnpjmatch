@@ -51,7 +51,7 @@ jobs:
           pip install build twine
           python -m build
           twine check --strict dist/*
-      - name: Instala��o limpa do wheel gerado
+      - name: Instalação limpa do wheel gerado
         run: |
           python -m venv /tmp/limpo
           /tmp/limpo/bin/pip install dist/*.whl
