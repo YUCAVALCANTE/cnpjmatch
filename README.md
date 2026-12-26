@@ -1,45 +1,75 @@
-# ode-template
+# CNPJMatch
 
-Repositório-modelo dos pacotes do [Open Data Engineering Toolkit](https://github.com/YUCAVALCANTE/open-data-engineering-toolkit).
-Cada pacote novo começa daqui, já com estrutura `src/`, tipagem, testes, CI em Linux/Windows/macOS
-e Python 3.11–3.14, build verificado com instalação limpa e publicação no TestPyPI/PyPI por
-Trusted Publishing.
+Evidence-based Brazilian business establishment matching for CSV and Parquet.
+Part of the [Open Data Engineering Toolkit](https://github.com/YUCAVALCANTE/open-data-engineering-toolkit).
 
-## Criar um pacote novo
+[![CI](https://github.com/YUCAVALCANTE/cnpjmatch/actions/workflows/ci.yml/badge.svg)](https://github.com/YUCAVALCANTE/cnpjmatch/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/cnpjmatch)](https://pypi.org/project/cnpjmatch/)
 
-1. **Use this template → Create a new repository**, com o nome da distribuição (ex.: `ode-delta`).
-2. Clone e rode, na raiz:
+## Install / Instala��o
 
-   ```
-   python renomear.py ode-delta
-   ```
+Python 3.11+. Install following publication:
 
-   Isso troca `ode-pacote`/`ode_pacote` pelo nome novo em todos os arquivos e renomeia a pasta.
-3. Ajuste a descrição em `pyproject.toml` e o quickstart no README e no passo de fumaça do CI.
-4. Crie os ambientes `testpypi` e `pypi` (Settings → Environments) e, no `pypi`, marque
-   **Required reviewers**, desmarque **Allow administrators to bypass** e limite a tags `v*`.
-5. Cadastre o *pending publisher* no [TestPyPI](https://test.pypi.org/manage/account/publishing/)
-   e no [PyPI](https://pypi.org/manage/account/publishing/): owner `YUCAVALCANTE`, repositório,
-   workflow `publicar.yml` e o ambiente correspondente.
+```bash
+pip install cnpjmatch
+```
 
-## Publicar uma versão
+To work from source: `pip install -e ".[dev]"`.
 
-1. Atualize `__version__` em `src/<modulo>/__init__.py` e o `CHANGELOG.md`.
-2. Crie uma Release com a tag `v<versão>` (ex.: `v0.1.0`).
-3. O workflow **Publicar** confere versão × tag, gera wheel e sdist, publica no TestPyPI e
-   espera a aprovação no ambiente `pypi` para publicar no PyPI.
-4. Na execução, **Review deployments → Approve** publica no PyPI; **Reject** encerra só com o
-   TestPyPI. Versões de teste (`.devN`) devem ser rejeitadas.
+## Quickstart
 
-Uma versão publicada no PyPI não pode ser substituída; erros se corrigem com uma versão nova.
+```python
+from cnpjmatch import Record, match
 
-## O que vem pronto
+left = [Record("A", None, "Caf� Azul Ltda", "3550308")]
+right = [Record("B", None, "Caf� Azul", "3550308")]
+report = match(left, right)
+assert report["results"][0]["status"] == "review"
+print(report["results"][0]["candidates"])
+```
 
-| Arquivo | Função |
-|---|---|
-| `pyproject.toml` | Metadados, licença Apache-2.0, extras `dev`, ruff, mypy estrito, pytest |
-| `src/ode_pacote/` | Código; `py.typed` marca o pacote como tipado |
-| `.github/workflows/ci.yml` | Lint, tipos, testes (3 sistemas × 4 versões), build e instalação limpa |
-| `.github/workflows/publicar.yml` | TestPyPI → aprovação → PyPI, via OIDC |
-| `.github/dependabot.yml` | Atualizações mensais de actions e dependências |
-| `SECURITY.md`, `CONTRIBUTING.md`, templates | Governança mínima |
+```bash
+cnpjmatch match cadastro_a.csv cadastro_b.parquet --min-score 0.7 --top-k 5 -o review.json
+```
+
+CSV (UTF-8, comma-separated) and Parquet input columns:
+| Column | Description |
+| --- | --- |
+| `id` | Nonempty, unique source-local text ID |
+| `cnpj` | Text or null; numeric columns rejected, leading zeros preserved |
+| `name` | Legal name, text or null |
+| `municipality` | Same consistent identifier across files; prefer IBGE municipality code as text |
+| `trade_name` | Optional trade name |
+
+Custom mappings are available via `load_records(path, columns=Columns("ID", "CNPJ", "RAZAO", "IBGE", "FANTASIA"))`. Parquet columns must be text (including dictionary-encoded strings) or null. CSV cannot distinguish an empty field from null; both are considered missing for CNPJ. IDs remain literal.
+
+## Matching policy
+
+- **exact_key**: same checksum-valid CNPJ, unique on both sides, without contradictory municipality or low name similarity; this is key evidence, **not** a verified real-world identity.
+- **review**: duplicate valid keys, contradictory exact-key evidence, or fuzzy proposals. Conflicting valid CNPJs are explicitly flagged. Candidates never become automatic confirmations.
+- **unmatched**: no candidate passed the blocking/threshold rules. This does not prove that no real match exists.
+
+CNPJ normalization checks numeric and alphanumeric formats and check digits; it does not look up any government registry. It never restores missing leading zeros. Normalized municipality plus at least one shared normalized legal/trade-name token defines the fuzzy block. The score is the maximum across available name pairs of the mean of SequenceMatcher similarity and token Jaccard. Exact valid keys score 1 by rule. Scores are **not probabilities** or calibrated measures of accuracy. A unique exact key with contradictory municipality or name similarity below 0.5 is reviewed instead.
+
+Results contain source-local IDs, key states (valid/invalid/missing), candidate counts, truncation flags, best name pairing, key evidence, municipality agreement, warnings and scores. Ties sort by right ID; results sort by left ID. The report is directional, not a globally optimized one-to-one assignment; a right-side record can appear in multiple results. For fuzzy matching, shared name tokens are required, so typos without a shared token and municipality mismatches may yield no candidates. Exact-key candidates take precedence over fuzzy ones. Default threshold 0.7 and top-k 5 are heuristics, not empirically calibrated.
+
+The CLI writes JSON to stdout or exclusively creates a new report; it refuses to overwrite existing paths. Exit 0 denotes successful computation (including review/unmatched); 2 denotes malformed input or I/O failure. The CLI records source filenames, size and SHA-256 and checks for changes while loading. It does not upload or modify inputs. Reports may contain sensitive source IDs and should be handled with care. All matching occurs locally: no telemetry or external registry requests.
+
+## Portugu�s
+
+CNPJMatch vincula cadastros de estabelecimentos por CNPJ textual ou por candidatos aproximados de raz�o social/nome fantasia. Casos incertos, duplicados e contradit�rios s�o direcionados para revis�o humana. A chave v�lida por d�gito verificador n�o prova exist�ncia cadastral. O score textual n�o representa probabilidade. Prefira c�digo IBGE textual do munic�pio; nomes iguais de munic�pios podem existir em UFs diferentes. A ferramenta n�o for�a correspond�ncia 1:1 e n�o altera os arquivos de entrada.
+
+Documenta��o de decis�es: [docs/decisions.md](docs/decisions.md). Dados de teste e benchmark s�o sint�ticos e n�o constituem avalia��o de acur�cia em cadastros reais.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+ruff check .
+ruff format --check .
+mypy src
+pytest -q
+python benchmarks/synthetic.py
+```
+
+Apache-2.0. CNPJ checksum convention adapted from the author's [ODE-Alfa](https://github.com/YUCAVALCANTE/ode-alfa). See NOTICE.
